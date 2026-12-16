@@ -1,19 +1,20 @@
 # GoldTrader
 
-A responsive educational market-information dashboard with live, read-only cryptocurrency quotes and a virtual practice simulator.
+A responsive educational market dashboard with live, read-only cryptocurrency quotes, real OHLC candlestick charts, and a virtual practice simulator.
 
 ## Run
 
 Open `index.html` in a browser, or enable GitHub Pages from **Settings → Pages** and select the `main` branch / root folder.
 
-## Market data
+## Market data and charts
 
 - Cryptocurrency prices and 24-hour percentage changes are loaded from the CoinPaprika public API.
-- Supported assets: Bitcoin, Ethereum, Solana, XRP, BNB, Dogecoin, Cardano, TRON, Chainlink, and Litecoin.
-- The free public feed requires no API key and is refreshed by the app every five minutes. The provider's free data is typically updated on an approximately five-minute cycle, so quotes may be delayed.
-- The chart remains illustrative; live crypto quotes and 24-hour changes are shown separately.
-- Gold (XAU/USD) and EUR/USD remain clearly labeled sample values, not live feeds.
-- If the provider is unavailable or rate-limits requests, the dashboard displays a feed status.
+- Supported crypto assets: BTC, ETH, SOL, XRP, BNB, DOGE, ADA, TRX, LINK, and LTC.
+- Real historical OHLC candlesticks and volume are loaded from Binance public market-data endpoints; no API key is required.
+- Chart ranges: 1D (15-minute candles), 1W (1-hour), 1M (4-hour), and 1Y (daily).
+- A secondary Binance market-data hostname is tried if the primary endpoint is unavailable.
+- Gold (XAU/USD) and EUR/USD remain clearly labeled sample values; no live candle feed is provided for those sample instruments.
+- Public API availability, caching, and regional access may affect freshness or availability.
 
 ## Educational use only
 
