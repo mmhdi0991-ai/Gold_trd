@@ -16,6 +16,17 @@ button,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:
 .paper{background:linear-gradient(145deg,#1c2633,#131c28);border-color:#38485b}.balance{font-size:25px;font-weight:800;margin:8px 0}.paper-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.action{border:0;border-radius:9px;padding:10px;font-weight:750}.buy{background:#1d614e;color:#a8f0d7}.sell{background:#663b42;color:#ffc1c1}.note{font-size:10px;color:var(--muted);margin-top:12px}.watch{width:100%;border:1px solid var(--line);border-radius:9px;background:#0d1520;color:var(--text);padding:9px;text-align:left;margin-top:12px}.watch.active{border-color:#94713b;color:#f2cf86}
 .activity{display:grid;gap:10px}.activity-row{display:flex;justify-content:space-between;gap:10px;font-size:11px}.activity-row span{color:var(--muted)}.empty{color:var(--muted);font-size:12px;padding:8px 0}.footer{text-align:center;color:#68788b;font-size:10px;padding:22px 0 8px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#263748;border:1px solid #43566b;color:#f3f6fa;padding:10px 15px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:5}.toast.show{opacity:1}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.shell{padding:15px}.welcome h2{font-size:20px}.date{display:none}.stat-value{font-size:20px}.card{padding:14px}.chart-wrap{height:220px}.top{margin-bottom:20px}.brand h1{font-size:16px}}
+
+.analysis-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.analysis-metric{background:#0e1722;border:1px solid #202e3d;border-radius:11px;padding:11px;min-width:0}
+.analysis-metric small{display:block;color:var(--muted);font-size:10px}
+.analysis-metric b{display:block;font-size:14px;margin-top:5px;overflow-wrap:anywhere}
+.analysis-copy{color:#c6d1de;font-size:12px;line-height:1.65}
+.analysis-copy p{margin:7px 0}
+.analysis-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.analysis-stamp{color:var(--muted);font-size:10px}
+.refresh-btn{background:#253449;border:1px solid #3a4d64;color:#e8eef6;border-radius:8px;padding:7px 10px;font-size:11px}
+@media(max-width:520px){.analysis-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><div class="shell">
 <header class="top"><div class="brand"><div class="logo">G</div><div><h1>GoldTrader</h1><small>Simple market workspace</small></div></div><div class="top-right"><span class="demo" id="dataStatus">● CONNECTING</span><div class="avatar">GT</div></div></header>
@@ -31,6 +42,12 @@ button,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:
 <div class="price-line"><span class="price" id="mainPrice">$2,345.60</span><span class="change up" id="mainChange">+0.42%</span></div>
 <div class="card-head"><div class="sub" id="assetName">Gold / US Dollar</div><div class="chart-tools"><button class="tool active" data-range="1D">1D</button><button class="tool" data-range="1W">1W</button><button class="tool" data-range="1M">1M</button><button class="tool" data-range="1Y">1Y</button></div></div>
 <div class="chart-wrap"><canvas id="chart" aria-label="Live candlestick market chart"></canvas></div><div class="chart-legend"><span><i class="dot"></i><span id="chartLegend">Market price</span></span><span>Historical chart</span></div></section>
+
+<section class="card"><div class="card-head"><div><h3>Market intelligence</h3><div class="sub">Automated educational market brief · selected crypto asset</div></div><button class="refresh-btn" id="refreshAnalysis">↻ Refresh</button></div>
+<div class="analysis-top"><span class="demo" id="analysisState">WAITING FOR DATA</span><span class="analysis-stamp" id="analysisUpdated">Updates every 30 minutes</span></div>
+<div class="analysis-grid"><div class="analysis-metric"><small>Trend structure</small><b id="analysisTrend">—</b></div><div class="analysis-metric"><small>RSI (14)</small><b id="analysisRsi">—</b></div><div class="analysis-metric"><small>24h change</small><b id="analysisChange">—</b></div><div class="analysis-metric"><small>Recent volatility</small><b id="analysisVol">—</b></div><div class="analysis-metric"><small>Volume activity</small><b id="analysisVolume">—</b></div><div class="analysis-metric"><small>Observed range</small><b id="analysisRange">—</b></div></div>
+<div class="analysis-copy" id="analysisText"><p>Select a cryptocurrency and load its real candle data to generate a market overview.</p></div>
+<div class="note">Descriptive education only — not a prediction, trade signal, or personalized financial advice. Gold and FX feeds are not live yet, so they are excluded.</div></section>
 <section class="card"><div class="card-head"><div><h3>Technical snapshot</h3><div class="sub">Learning indicators — not trade signals</div></div><span class="demo">EXAMPLE</span></div><div class="indicators"><div class="indicator"><small>RSI (14)</small><b id="rsi">54.2</b><div class="bar"><i style="width:54%"></i></div></div><div class="indicator"><small>MACD</small><b id="macd">+1.24</b><div class="bar"><i style="width:62%"></i></div></div><div class="indicator"><small>EMA (20)</small><b id="ema">$2,331</b><div class="bar"><i style="width:70%"></i></div></div></div></section>
 </main><aside class="sidecol">
 <section class="card"><div class="card-head"><div><h3>Watchlist</h3><div class="sub">Select an asset to view its chart</div></div><span>☆</span></div><div class="market-list" id="markets">
@@ -126,7 +143,7 @@ function updateSelected(){
  draw();
 }
 function choose(key){
- if(!assets[key])return;current=key;updateSelected();
+ if(!assets[key])return;current=key;updateSelected();makeMarketBrief(key);
  document.querySelectorAll('.market-row').forEach(r=>r.style.background=r.dataset.asset===key?'#1a2838':'transparent');
  if(assets[key].id)loadHistory(key);
 }
@@ -171,13 +188,69 @@ async function loadHistory(key){
    const rows=await response.json();
    if(!Array.isArray(rows)||!rows.length)throw new Error('No candle data');
    history[key]=rows.map(r=>({time:r[0],open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
-   if(current===key){draw();$('chartLegend').textContent='REAL OHLC CANDLES · BINANCE';}
+   if(current===key){draw();$('chartLegend').textContent='REAL OHLC CANDLES · BINANCE';makeMarketBrief(key);}
    return;
   }catch(error){lastError=error;}
  }
- if(current===key){draw();$('chartLegend').textContent='CANDLE DATA UNAVAILABLE';}
+ if(current===key){draw();$('chartLegend').textContent='CANDLE DATA UNAVAILABLE';makeMarketBrief(key);}
  console.warn('Binance candle feed:',lastError);
 }
+
+function calcRsi(values,period=14){
+ if(values.length<period+1)return null;
+ let gains=0,losses=0;
+ for(let i=values.length-period;i<values.length;i++){
+  const d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d;
+ }
+ const avgGain=gains/period,avgLoss=losses/period;
+ if(avgLoss===0)return 100;
+ return 100-(100/(1+avgGain/avgLoss));
+}
+function ema(values,period){
+ if(values.length<period)return null;
+ const k=2/(period+1);let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ for(let i=period;i<values.length;i++)result=values[i]*k+result*(1-k);
+ return result;
+}
+function makeMarketBrief(key){
+ const a=assets[key],data=history[key];
+ if(!a||!a.id||!data||data.length<25){
+  $('analysisState').textContent='DATA NOT READY';
+  $('analysisText').innerHTML='<p>Real candle history is not available for this asset yet. Check the connection and refresh.</p>';
+  return;
+ }
+ const closes=data.map(x=>x.close),recent=data.slice(-24),e20=ema(closes,20),prior=ema(closes.slice(0,-5),20);
+ const rsi=calcRsi(closes),last=closes[closes.length-1],slope=(e20&&prior)?(e20-prior)/prior*100:0;
+ let trend='Sideways / mixed';
+ if(last>e20&&slope>0.03)trend='Upward structure';
+ else if(last<e20&&slope< -0.03)trend='Downward structure';
+ const ranges=recent.map(x=>(x.high-x.low)/Math.max(x.close,1e-12)*100);
+ const volatility=ranges.reduce((x,y)=>x+y,0)/ranges.length;
+ const avgRecent=recent.slice(-6).reduce((s,x)=>s+x.volume,0)/6;
+ const avgPrior=recent.slice(0,18).reduce((s,x)=>s+x.volume,0)/18;
+ const volumeRatio=avgPrior?avgRecent/avgPrior:1;
+ const low=Math.min(...recent.map(x=>x.low)),high=Math.max(...recent.map(x=>x.high));
+ const rsiText=rsi===null?'Unavailable':rsi.toFixed(1);
+ const rsiDesc=rsi===null?'RSI needs more history.':rsi>=70?'RSI is in a historically high zone; this alone does not establish a reversal.':rsi<=30?'RSI is in a historically low zone; this alone does not establish a rebound.':'RSI is in a middle range.';
+ const volumeText=volumeRatio>1.25?'Above recent baseline':volumeRatio<0.75?'Below recent baseline':'Near recent baseline';
+ $('analysisState').textContent='ANALYSIS UPDATED';
+ $('analysisUpdated').textContent='Updated '+new Date().toLocaleString();
+ $('analysisTrend').textContent=trend;
+ $('analysisRsi').textContent=rsiText;
+ $('analysisChange').textContent=a.change;
+ $('analysisVol').textContent=volatility.toFixed(2)+'% avg range';
+ $('analysisVolume').textContent=volumeText;
+ $('analysisRange').textContent=formatPrice(key,low)+' – '+formatPrice(key,high);
+ $('analysisText').innerHTML='<p><b>Structure:</b> The latest close is '+(last>=e20?'above':'below')+' its 20-period EMA; the EMA slope is '+(slope>=0?'positive':'negative')+'. The short-term structure is '+trend.toLowerCase()+'.</p><p><b>Momentum:</b> '+rsiDesc+' '+(rsi!==null?'RSI is '+rsi.toFixed(1)+'.':'')+'</p><p><b>Participation:</b> Recent six-candle volume is '+(volumeRatio>=1?'about ':'about ')+(volumeRatio*100).toFixed(0)+'% of the preceding 18-candle average. The observed high-low range over the latest 24 candles is '+formatPrice(key,low)+' to '+formatPrice(key,high)+'.</p><p><b>Context:</b> These readings describe the selected timeframe only. They can change quickly and should not be treated as a forecast or instruction to buy or sell.</p>';
+}
+async function refreshMarketBrief(){
+ const key=current;
+ if(!assets[key]||!assets[key].id){$('analysisState').textContent='LIVE DATA NOT AVAILABLE';$('analysisText').innerHTML='<p>Live market analysis is currently available only for supported cryptocurrencies. Gold and EUR/USD still use sample values.</p>';return;}
+ $('analysisState').textContent='UPDATING…';
+ await loadHistory(key);
+ if(current===key)makeMarketBrief(key);
+}
+
 function renderActivity(){
  $('activity').innerHTML=activity.length?activity.slice(0,5).map(a=>'<div class="activity-row"><b>'+a.label+'</b><span>'+a.time+'</span></div>').join(''):'<div class="empty">No activity yet. Try a practice action.</div>';
 }
@@ -198,6 +271,7 @@ document.querySelectorAll('[data-range]').forEach(button=>button.addEventListene
  document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('active',b===button));
  if(assets[current].id)loadHistory(current);else draw();
 }));
+$('refreshAnalysis').addEventListener('click',refreshMarketBrief);
 $('buy').addEventListener('click',()=>practice('buy'));
 $('sell').addEventListener('click',()=>practice('sell'));
 $('reset').addEventListener('click',()=>{
@@ -206,6 +280,6 @@ $('reset').addEventListener('click',()=>{
  renderActivity();toast('Practice account reset.');
 });
 $('today').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
-renderMarkets();choose('btc');loadMarket();setInterval(loadMarket,300000);window.addEventListener('resize',draw);
+renderMarkets();choose('btc');loadMarket();setInterval(loadMarket,300000);setInterval(refreshMarketBrief,1800000);window.addEventListener('resize',draw);
 
 </script></body></html>
