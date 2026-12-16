@@ -1,30 +1,21 @@
-# GRAND CITY
+# Grand City Mobile
 
-GRAND CITY is an original browser-based 3D open-world city game built with Three.js.
+An original third-person 3D city exploration prototype built with Godot 4 for Android.
 
-## Play
-Open `index.html` in a modern browser. To publish it, enable GitHub Pages from **Settings → Pages** and select the `main` branch and root folder.
+## Current prototype
+- Procedurally generated city grid with roads and buildings
+- Third-person character movement
+- A driveable car with enter/exit interaction
+- Touchscreen controls and mobile HUD
+- A simple exploration destination objective
 
-## Current gameplay
-- Third-person city exploration
-- Driveable vehicles with enter and exit controls
-- Ambient pedestrians and moving street traffic
-- Three rotating city districts
-- City jobs and reputation progression
-- Mini-map with player and destination markers
-- Keyboard and touch controls for mobile
+## Build an Android APK
+1. Open this repository in Godot 4.3.
+2. Install the Android export templates.
+3. Configure the Android SDK in Editor Settings.
+4. Export using the **Android** preset.
 
-## Controls
-- **WASD / Arrow keys:** Move or drive
-- **E:** Enter or exit a parked vehicle
-- **Shift:** Sprint
-- **Space:** Driving slow mode / handbrake feel
-- **M:** Change camera field of view
+A GitHub Actions workflow is included under **Actions → Build Android APK → Run workflow**. If the export succeeds, download the APK from the workflow run's **Artifacts** section.
 
-## Project direction
-This is an independently built open-world experience. It does not use proprietary game code, maps, characters, logos, or assets from other franchises. Future development can expand the city, improve vehicle physics, add interiors, richer missions, and more detailed mobile controls.
-
-## Technical notes
-- Three.js is loaded as an ES module from jsDelivr.
-- An internet connection is required to load the 3D engine.
-- Optimized for modern desktop and mobile browsers.
+## Important
+This is an early playable prototype, not a finished AAA game. The city, vehicle handling, character animation, sound, traffic, pedestrians, missions, save system, and performance optimization still need substantial development and testing on real Android devices.
