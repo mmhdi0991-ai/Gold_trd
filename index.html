@@ -51,24 +51,122 @@ button,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:
 </aside></div>
 <div class="footer">GoldTrader is an educational demo. Crypto prices and historical charts are supplied by CoinGecko and may be delayed or temporarily unavailable. Gold and FX values remain samples. Indicators are educational examples; no real orders are placed.</div></div><div class="toast" id="toast"></div>
 <script>
-const assets={gold:{label:'Gold · XAU/USD',name:'Gold / US Dollar',price:2345.60,change:'+0.42%',up:true,rsi:'54.2',macd:'+1.24',ema:'$2,331'},btc:{label:'Bitcoin · BTC/USD',name:'Bitcoin / US Dollar',price:67420,change:'+1.18%',up:true,rsi:'61.8',macd:'+82.4',ema:'$66,980',id:'bitcoin'},eth:{label:'Ethereum · ETH/USD',name:'Ethereum / US Dollar',price:3520,change:'−0.36%',up:false,rsi:'47.6',macd:'−4.12',ema:'$3,548',id:'ethereum'},sol:{label:'Solana · SOL/USD',name:'Solana / US Dollar',price:0,change:'—',up:true,rsi:'—',macd:'—',ema:'—',id:'solana'},xrp:{label:'XRP · XRP/USD',name:'XRP / US Dollar',price:0,change:'—',up:true,rsi:'—',macd:'—',ema:'—',id:'ripple'},bnb:{label:'BNB · BNB/USD',name:'BNB / US Dollar',price:0,change:'—',up:true,rsi:'—',macd:'—',ema:'—',id:'binancecoin'},doge:{label:'Dogecoin · DOGE/USD',name:'Dogecoin / US Dollar',price:0,change:'—',up:true,rsi:'—',macd:'—',ema:'—',id:'dogecoin'},ada:{label:'Cardano · ADA/USD',name:'Cardano / US Dollar',price:0,change:'—',up:true,rsi:'—',macd:'—',ema:'—',id:'cardano'},trx:{label:'TRON · TRX/USD',name:'TRON / US Dollar',price:0,change:'—',up:true,rsi:'—',macd:'—',ema:'—',id:'tron'},link:{label:'Chainlink · LINK/USD',name:'Chainlink / US Dollar',price:0,change:'—',up:true,rsi:'—',macd:'—',ema:'—',id:'chainlink'},ltc:{label:'Litecoin · LTC/USD',name:'Litecoin / US Dollar',price:0,change:'—',up:true,rsi:'—',macd:'—',ema:'—',id:'litecoin'},eur:{label:'EUR/USD',name:'Euro / US Dollar',price:1.0842,change:'+0.12%',up:true,rsi:'52.1',macd:'+0.0012',ema:'1.0828'}};
-let current='gold',range='1D',balance=10000,positions=0,activity=[];const coinIds={btc:'bitcoin',eth:'ethereum',sol:'solana',xrp:'ripple',bnb:'binancecoin',doge:'dogecoin',ada:'cardano',trx:'tron',link:'chainlink',ltc:'litecoin'};
-const $=id=>document.getElementById(id);
-function money(v){return current==='eur'?v.toFixed(4):'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function notify(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100)}
-function choose(key){current=key;const a=assets[key];$('asset').value=key;$('mainPrice').textContent=money(a.price);$('mainChange').textContent=a.change;$('mainChange').className='change '+(a.up?'up':'down');$('assetName').textContent=a.name;$('selectedLabel').textContent=a.label;$('rsi').textContent=a.rsi;$('macd').textContent=a.macd;$('ema').textContent=a.ema;draw();document.querySelectorAll('.market-row').forEach(r=>r.style.background=r.dataset.asset===key?'#1a2838':'transparent');if(assets[key].id)loadCoinChart(key)}
-function draw(){const c=$('chart'),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.width=rect.width*dpr;c.height=rect.height*dpr;const ctx=c.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);ctx.font='10px system-ui';ctx.strokeStyle='#253446';ctx.fillStyle='#8494a8';for(let i=0;i<5;i++){let y=16+i*(h-34)/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();ctx.fillText((4-i)*25+'%',w-35,y-4)}
-let seed=({gold:12,btc:31,eth:52,eur:76}[current])+(range==='1W'?8:range==='1M'?15:range==='1Y'?25:0);let vals=[],v=50;for(let i=0;i<65;i++){seed=(seed*9301+49297)%233280;v+=((seed/233280)-.49)*8;v=Math.max(12,Math.min(88,v));vals.push(v)}const x=i=>i*(w-48)/64+2,y=n=>h-12-n/100*(h-30);ctx.beginPath();vals.forEach((n,i)=>i?ctx.lineTo(x(i),y(n)):ctx.moveTo(x(i),y(n)));ctx.lineWidth=2;ctx.strokeStyle='#e5b85c';ctx.stroke();ctx.lineTo(x(64),h-12);ctx.lineTo(2,h-12);ctx.closePath();let grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'rgba(229,184,92,.18)');grad.addColorStop(1,'rgba(229,184,92,0)');ctx.fillStyle=grad;ctx.fill();ctx.beginPath();ctx.arc(x(64),y(vals[64]),3.5,0,Math.PI*2);ctx.fillStyle='#f3d48b';ctx.fill()}
-function renderActivity(){ $('activity').innerHTML=activity.length?activity.slice(0,5).map(a=>'<div class="activity-row"><b>'+a.label+'</b><span>'+a.time+'</span></div>').join(''):'<div class="empty">No activity yet. Try a practice action.</div>'; }
 
-async function loadLiveCrypto(){try{const ids=Object.values(coinIds).join(',');const res=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+ids+'&price_change_percentage=24h&sparkline=false');if(!res.ok)throw new Error('HTTP '+res.status);const rows=await res.json();rows.forEach(c=>{const key=Object.keys(coinIds).find(k=>coinIds[k]===c.id);if(!key)return;const a=assets[key];a.price=c.current_price;a.change=(c.price_change_percentage_24h>=0?'+':'')+Number(c.price_change_percentage_24h||0).toFixed(2)+'%';a.up=(c.price_change_percentage_24h||0)>=0});Object.keys(coinIds).forEach(k=>{const a=assets[k],row=document.querySelector('.market-row[data-asset="'+k+'"]');if(row){row.querySelector('strong').textContent=',e=>choose(e.target.value));document.querySelectorAll('[data-range]').forEach(b=>b.addEventListener('click',()=>{range=b.dataset.range;if(coinIds[current])loadCoinChart(current);document.querySelectorAll('[data-range]').forEach(x=>x.classList.toggle('active',x===b));draw()}));$('markets').addEventListener('click',e=>{const r=e.target.closest('.market-row');if(r)choose(r.dataset.asset)});
-function practice(side){const price=assets[current].price;if(side==='buy'){if(balance<price){notify('Not enough virtual funds for this demo action.');return}balance-=price;positions++;}else{if(!positions){notify('There are no practice positions to close.');return}balance+=price;positions--}activity.unshift({label:(side==='buy'?'Practice buy · ':'Practice sell · ')+assets[current].label,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});$('balance').textContent='$'+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});$('topBalance').textContent='$'+Math.round(balance).toLocaleString('en-US');$('positionCount').textContent=positions;renderActivity();notify('Practice action recorded — virtual funds only.')}
-$('buy').addEventListener('click',()=>practice('buy'));$('sell').addEventListener('click',()=>practice('sell'));$('reset').addEventListener('click',()=>{balance=10000;positions=0;activity=[];$('balance').textContent='$10,000.00';$('topBalance').textContent='$10,000';$('positionCount').textContent='0';renderActivity();notify('Practice account reset.')});
-+Number(a.price).toLocaleString('en-US',{maximumFractionDigits:a.price<1?6:2});const ch=row.querySelector('.change');ch.textContent=a.change;ch.className='change '+(a.up?'up':'down')}});$('dataStatus').textContent='● LIVE CRYPTO DATA';$('dataStatus').style.color='var(--green)';if(coinIds[current]){$('mainPrice').textContent=money(assets[current].price);$('mainChange').textContent=assets[current].change;$('mainChange').className='change '+(assets[current].up?'up':'down')}}catch(err){$('dataStatus').textContent='● LIVE FEED UNAVAILABLE';$('dataStatus').style.color='var(--red)';console.warn('Crypto market feed:',err)}}
-async function loadCoinChart(key){const days=range==='1D'?1:range==='1W'?7:range==='1M'?30:365;try{const r=await fetch('https://api.coingecko.com/api/v3/coins/'+assets[key].id+'/market_chart?vs_currency=usd&days='+days);if(!r.ok)throw new Error('Chart unavailable');const d=await r.json();window.liveChartPrices=(d.prices||[]).map(p=>p[1]);if(current===key)drawLiveChart()}catch(e){window.liveChartPrices=null}}
-function drawLiveChart(){if(!window.liveChartPrices||window.liveChartPrices.length<2)return;const c=$('chart'),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.width=rect.width*dpr;c.height=rect.height*dpr;const ctx=c.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=rect.height,vals=window.liveChartPrices,min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;ctx.strokeStyle='#253446';for(let i=0;i<5;i++){const y=16+i*(h-34)/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}ctx.beginPath();vals.forEach((v,i)=>{const x=i*(w-8)/(vals.length-1)+4,y=h-12-((v-min)/span)*(h-30);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.lineWidth=2;ctx.strokeStyle='#e5b85c';ctx.stroke()}
-$('asset').addEventListener('change',e=>choose(e.target.value));document.querySelectorAll('[data-range]').forEach(b=>b.addEventListener('click',()=>{range=b.dataset.range;document.querySelectorAll('[data-range]').forEach(x=>x.classList.toggle('active',x===b));draw()}));$('markets').addEventListener('click',e=>{const r=e.target.closest('.market-row');if(r)choose(r.dataset.asset)});
-function practice(side){const price=assets[current].price;if(side==='buy'){if(balance<price){notify('Not enough virtual funds for this demo action.');return}balance-=price;positions++;}else{if(!positions){notify('There are no practice positions to close.');return}balance+=price;positions--}activity.unshift({label:(side==='buy'?'Practice buy · ':'Practice sell · ')+assets[current].label,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});$('balance').textContent='$'+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});$('topBalance').textContent='$'+Math.round(balance).toLocaleString('en-US');$('positionCount').textContent=positions;renderActivity();notify('Practice action recorded — virtual funds only.')}
-$('buy').addEventListener('click',()=>practice('buy'));$('sell').addEventListener('click',()=>practice('sell'));$('reset').addEventListener('click',()=>{balance=10000;positions=0;activity=[];$('balance').textContent='$10,000.00';$('topBalance').textContent='$10,000';$('positionCount').textContent='0';renderActivity();notify('Practice account reset.')});
-$('today').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});choose('gold');loadLiveCrypto();setInterval(loadLiveCrypto,300000);window.addEventListener('resize',draw);
+const $ = id => document.getElementById(id);
+const assets = {
+ gold:{label:'Gold · XAU/USD',name:'Gold / US Dollar',price:2345.60,change:'+0.42%',up:true,sample:true},
+ btc:{label:'Bitcoin · BTC/USD',name:'Bitcoin / US Dollar',price:0,change:'—',up:true,id:'bitcoin',symbol:'BTC'},
+ eth:{label:'Ethereum · ETH/USD',name:'Ethereum / US Dollar',price:0,change:'—',up:true,id:'ethereum',symbol:'ETH'},
+ sol:{label:'Solana · SOL/USD',name:'Solana / US Dollar',price:0,change:'—',up:true,id:'solana',symbol:'SOL'},
+ xrp:{label:'XRP · XRP/USD',name:'XRP / US Dollar',price:0,change:'—',up:true,id:'ripple',symbol:'XRP'},
+ bnb:{label:'BNB · BNB/USD',name:'BNB / US Dollar',price:0,change:'—',up:true,id:'binancecoin',symbol:'BNB'},
+ doge:{label:'Dogecoin · DOGE/USD',name:'Dogecoin / US Dollar',price:0,change:'—',up:true,id:'dogecoin',symbol:'DOGE'},
+ ada:{label:'Cardano · ADA/USD',name:'Cardano / US Dollar',price:0,change:'—',up:true,id:'cardano',symbol:'ADA'},
+ trx:{label:'TRON · TRX/USD',name:'TRON / US Dollar',price:0,change:'—',up:true,id:'tron',symbol:'TRX'},
+ link:{label:'Chainlink · LINK/USD',name:'Chainlink / US Dollar',price:0,change:'—',up:true,id:'chainlink',symbol:'LINK'},
+ ltc:{label:'Litecoin · LTC/USD',name:'Litecoin / US Dollar',price:0,change:'—',up:true,id:'litecoin',symbol:'LTC'},
+ eur:{label:'EUR/USD',name:'Euro / US Dollar',price:1.0842,change:'+0.12%',up:true,sample:true}
+};
+const coinKeys = Object.keys(assets).filter(k=>assets[k].id);
+let current='btc', range='1D', balance=10000, positions=0, activity=[], history={};
+function formatPrice(key,value){
+ if(!Number.isFinite(Number(value))) return '—';
+ if(key==='eur') return Number(value).toFixed(4);
+ const digits=Number(value)<1?6:2;
+ return '</body></html>+Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits});
+}
+function toast(message){$('toast').textContent=message;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function draw(){
+ const canvas=$('chart'), rect=canvas.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+ canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;
+ const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+ const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);
+ ctx.strokeStyle='#253446';ctx.fillStyle='#8494a8';ctx.font='10px system-ui';
+ for(let i=0;i<5;i++){const y=16+i*(h-34)/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ let values=history[current];
+ if(!values||values.length<2){let seed=17,v=50;values=[];for(let i=0;i<60;i++){seed=(seed*9301+49297)%233280;v=Math.max(12,Math.min(88,v+((seed/233280)-.49)*8));values.push(v)}}
+ const min=Math.min(...values),max=Math.max(...values),span=max-min||1;
+ ctx.beginPath();values.forEach((v,i)=>{const x=4+i*(w-8)/(values.length-1),y=h-12-((v-min)/span)*(h-30);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+ ctx.lineWidth=2;ctx.strokeStyle='#e5b85c';ctx.stroke();
+}
+function updateSelected(){
+ const a=assets[current];
+ $('asset').value=current;
+ $('mainPrice').textContent=a.price?formatPrice(current,a.price):'Loading…';
+ $('mainChange').textContent=a.change;
+ $('mainChange').className='change '+(a.up?'up':'down');
+ $('assetName').textContent=a.name;
+ $('selectedLabel').textContent=a.label;
+ $('chartLegend').textContent=a.id?'CoinGecko historical prices':'Sample price';
+ draw();
+}
+function choose(key){if(!assets[key])return;current=key;updateSelected();document.querySelectorAll('.market-row').forEach(r=>r.style.background=r.dataset.asset===key?'#1a2838':'transparent');if(assets[key].id)loadHistory(key)}
+function renderMarkets(){
+ const icons={gold:'Au',btc:'₿',eth:'◆',sol:'◎',xrp:'X',bnb:'◆',doge:'Ð',ada:'A',trx:'T',link:'⬡',ltc:'Ł',eur:'€'};
+ $('markets').innerHTML=['gold',...coinKeys,'eur'].map(key=>{
+  const a=assets[key],symbol=a.symbol||(key==='gold'?'XAU/USD':'EUR/USD');
+  return '<div class="market-row" data-asset="'+key+'"><div class="coin"><div class="coin-icon">'+icons[key]+'</div><div><b>'+a.label.split(' · ')[0]+'</b><small>'+symbol+(a.sample?' · SAMPLE':'')+'</small></div></div><strong>'+ (a.price?formatPrice(key,a.price):'Loading…') +'</strong><span class="change '+(a.up?'up':'down')+'">'+a.change+'</span></div>';
+ }).join('');
+}
+async function loadMarket(){
+ try{
+  const ids=coinKeys.map(k=>assets[k].id).join(',');
+  const response=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+ids+'&price_change_percentage=24h&sparkline=false');
+  if(!response.ok)throw new Error('Market feed returned '+response.status);
+  const rows=await response.json();
+  rows.forEach(row=>{
+   const key=coinKeys.find(k=>assets[k].id===row.id);if(!key)return;
+   assets[key].price=row.current_price;
+   assets[key].change=(row.price_change_percentage_24h>=0?'+':'')+Number(row.price_change_percentage_24h||0).toFixed(2)+'%';
+   assets[key].up=(row.price_change_percentage_24h||0)>=0;
+  });
+  $('dataStatus').textContent='● LIVE CRYPTO DATA';
+  $('dataStatus').style.color='var(--green)';
+  renderMarkets();updateSelected();
+ }catch(error){
+  $('dataStatus').textContent='● FEED UNAVAILABLE';
+  $('dataStatus').style.color='var(--red)';
+  console.warn('CoinGecko market feed:',error);
+ }
+}
+async function loadHistory(key){
+ const days=range==='1D'?1:range==='1W'?7:range==='1M'?30:365;
+ try{
+  const response=await fetch('https://api.coingecko.com/api/v3/coins/'+assets[key].id+'/market_chart?vs_currency=usd&days='+days);
+  if(!response.ok)throw new Error('Historical feed unavailable');
+  const data=await response.json();
+  history[key]=(data.prices||[]).map(point=>point[1]);
+  if(current===key)draw();
+ }catch(error){history[key]=null;if(current===key)draw()}
+}
+function renderActivity(){
+ $('activity').innerHTML=activity.length?activity.slice(0,5).map(a=>'<div class="activity-row"><b>'+a.label+'</b><span>'+a.time+'</span></div>').join(''):'<div class="empty">No activity yet. Try a practice action.</div>';
+}
+function practice(side){
+ const price=assets[current].price;
+ if(!price){toast('Waiting for a market price.');return}
+ if(side==='buy'){if(balance<price){toast('Not enough virtual funds.');return}balance-=price;positions++}
+ else{if(!positions){toast('No practice position to close.');return}balance+=price;positions--}
+ activity.unshift({label:(side==='buy'?'Practice buy · ':'Practice sell · ')+assets[current].label,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
+ $('balance').textContent='</body></html>+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ $('topBalance').textContent='</body></html>+Math.round(balance).toLocaleString('en-US');
+ $('positionCount').textContent=positions;renderActivity();toast('Practice action recorded — virtual funds only.');
+}
+$('asset').addEventListener('change',e=>choose(e.target.value));
+$('markets').addEventListener('click',e=>{const row=e.target.closest('.market-row');if(row)choose(row.dataset.asset)});
+document.querySelectorAll('[data-range]').forEach(button=>button.addEventListener('click',()=>{
+ range=button.dataset.range;
+ document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('active',b===button));
+ if(assets[current].id)loadHistory(current);else draw();
+}));
+$('buy').addEventListener('click',()=>practice('buy'));
+$('sell').addEventListener('click',()=>practice('sell'));
+$('reset').addEventListener('click',()=>{
+ balance=10000;positions=0;activity=[];
+ $('balance').textContent='$10,000.00';$('topBalance').textContent='$10,000';$('positionCount').textContent='0';
+ renderActivity();toast('Practice account reset.');
+});
+$('today').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+renderMarkets();choose('btc');loadMarket();setInterval(loadMarket,300000);window.addEventListener('resize',draw);
+
 </script></body></html>
