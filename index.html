@@ -73,7 +73,7 @@ function formatPrice(key,value){
  if(!Number.isFinite(Number(value))) return '—';
  if(key==='eur') return Number(value).toFixed(4);
  const digits=Number(value)<1?6:2;
- return '</body></html>+Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits});
+ return '$'+Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits});
 }
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function draw(){
@@ -148,8 +148,8 @@ function practice(side){
  if(side==='buy'){if(balance<price){toast('Not enough virtual funds.');return}balance-=price;positions++}
  else{if(!positions){toast('No practice position to close.');return}balance+=price;positions--}
  activity.unshift({label:(side==='buy'?'Practice buy · ':'Practice sell · ')+assets[current].label,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
- $('balance').textContent='</body></html>+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
- $('topBalance').textContent='</body></html>+Math.round(balance).toLocaleString('en-US');
+ $('balance').textContent='$'+balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ $('topBalance').textContent='$'+Math.round(balance).toLocaleString('en-US');
  $('positionCount').textContent=positions;renderActivity();toast('Practice action recorded — virtual funds only.');
 }
 $('asset').addEventListener('change',e=>choose(e.target.value));
