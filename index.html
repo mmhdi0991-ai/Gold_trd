@@ -30,7 +30,7 @@ button,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:
 <section class="card"><div class="card-head"><div><h3>Price chart</h3><div class="sub">Live crypto prices · Gold and FX remain sample data</div></div><select class="asset-select" id="asset"><option value="gold">Gold · XAU/USD</option><option value="btc">Bitcoin · BTC/USD</option><option value="eth">Ethereum · ETH/USD</option><option value="sol">Solana · SOL/USD</option><option value="xrp">XRP · XRP/USD</option><option value="bnb">BNB · BNB/USD</option><option value="doge">Dogecoin · DOGE/USD</option><option value="ada">Cardano · ADA/USD</option><option value="trx">TRON · TRX/USD</option><option value="link">Chainlink · LINK/USD</option><option value="ltc">Litecoin · LTC/USD</option><option value="eur">EUR/USD</option></select></div>
 <div class="price-line"><span class="price" id="mainPrice">$2,345.60</span><span class="change up" id="mainChange">+0.42%</span></div>
 <div class="card-head"><div class="sub" id="assetName">Gold / US Dollar</div><div class="chart-tools"><button class="tool active" data-range="1D">1D</button><button class="tool" data-range="1W">1W</button><button class="tool" data-range="1M">1M</button><button class="tool" data-range="1Y">1Y</button></div></div>
-<div class="chart-wrap"><canvas id="chart" aria-label="Illustrative price chart"></canvas></div><div class="chart-legend"><span><i class="dot"></i><span id="chartLegend">Market price</span></span><span>Historical chart</span></div></section>
+<div class="chart-wrap"><canvas id="chart" aria-label="Live candlestick market chart"></canvas></div><div class="chart-legend"><span><i class="dot"></i><span id="chartLegend">Market price</span></span><span>Historical chart</span></div></section>
 <section class="card"><div class="card-head"><div><h3>Technical snapshot</h3><div class="sub">Learning indicators — not trade signals</div></div><span class="demo">EXAMPLE</span></div><div class="indicators"><div class="indicator"><small>RSI (14)</small><b id="rsi">54.2</b><div class="bar"><i style="width:54%"></i></div></div><div class="indicator"><small>MACD</small><b id="macd">+1.24</b><div class="bar"><i style="width:62%"></i></div></div><div class="indicator"><small>EMA (20)</small><b id="ema">$2,331</b><div class="bar"><i style="width:70%"></i></div></div></div></section>
 </main><aside class="sidecol">
 <section class="card"><div class="card-head"><div><h3>Watchlist</h3><div class="sub">Select an asset to view its chart</div></div><span>☆</span></div><div class="market-list" id="markets">
@@ -52,6 +52,7 @@ button,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:
 <div class="footer">GoldTrader is an educational demo. Crypto price quotes are supplied by CoinPaprika, refreshed on an approximately five-minute cycle, and may be delayed or temporarily unavailable. Gold and FX values remain samples. Indicators are educational examples; no real orders are placed.</div></div><div class="toast" id="toast"></div>
 <script>
 
+
 const $ = id => document.getElementById(id);
 const assets = {
  gold:{label:'Gold · XAU/USD',name:'Gold / US Dollar',price:2345.60,change:'+0.42%',up:true,sample:true},
@@ -67,40 +68,68 @@ const assets = {
  ltc:{label:'Litecoin · LTC/USD',name:'Litecoin / US Dollar',price:0,change:'—',up:true,id:'litecoin',symbol:'LTC'},
  eur:{label:'EUR/USD',name:'Euro / US Dollar',price:1.0842,change:'+0.12%',up:true,sample:true}
 };
-const coinKeys = Object.keys(assets).filter(k=>assets[k].id);
-let current='btc', range='1D', balance=10000, positions=0, activity=[], history={};
+const coinKeys=Object.keys(assets).filter(k=>assets[k].id);
+const pairs={btc:'BTCUSDT',eth:'ETHUSDT',sol:'SOLUSDT',xrp:'XRPUSDT',bnb:'BNBUSDT',doge:'DOGEUSDT',ada:'ADAUSDT',trx:'TRXUSDT',link:'LINKUSDT',ltc:'LTCUSDT'};
+let current='btc',range='1D',balance=10000,positions=0,activity=[],history={};
 function formatPrice(key,value){
- if(!Number.isFinite(Number(value))) return '—';
- if(key==='eur') return Number(value).toFixed(4);
+ if(!Number.isFinite(Number(value)))return '—';
+ if(key==='eur')return Number(value).toFixed(4);
  const digits=Number(value)<1?6:2;
  return '$'+Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:digits});
 }
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function draw(){
- const canvas=$('chart'), rect=canvas.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+ const canvas=$('chart'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ if(!rect.width||!rect.height)return;
  canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;
  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
  const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);
- ctx.strokeStyle='#253446';ctx.fillStyle='#8494a8';ctx.font='10px system-ui';
- for(let i=0;i<5;i++){const y=16+i*(h-34)/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
- let values=history[current];
- if(!values||values.length<2){let seed=17,v=50;values=[];for(let i=0;i<60;i++){seed=(seed*9301+49297)%233280;v=Math.max(12,Math.min(88,v+((seed/233280)-.49)*8));values.push(v)}}
- const min=Math.min(...values),max=Math.max(...values),span=max-min||1;
- ctx.beginPath();values.forEach((v,i)=>{const x=4+i*(w-8)/(values.length-1),y=h-12-((v-min)/span)*(h-30);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
- ctx.lineWidth=2;ctx.strokeStyle='#e5b85c';ctx.stroke();
+ const candles=history[current];
+ ctx.font='10px system-ui';ctx.strokeStyle='#263548';ctx.fillStyle='#8494a8';
+ if(!candles||!candles.length){
+  ctx.textAlign='center';ctx.fillText(assets[current].sample?'Live chart unavailable for this sample asset':'Loading real market candles…',w/2,h/2);
+  return;
+ }
+ const left=8,right=62,top=12,bottom=28,volH=Math.max(24,h*.18),plotBottom=h-bottom-volH,plotH=plotBottom-top;
+ const highs=candles.map(c=>c.high),lows=candles.map(c=>c.low);
+ const min=Math.min(...lows),max=Math.max(...highs),pad=(max-min)*.08||max*.002;
+ const lo=min-pad,hi=max+pad,span=hi-lo||1;
+ const y=v=>plotBottom-(v-lo)/span*plotH;
+ for(let i=0;i<5;i++){
+  const yy=top+i*plotH/4;
+  ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(w-right,yy);ctx.stroke();
+  const price=hi-i*(hi-lo)/4;ctx.textAlign='left';ctx.fillStyle='#8c9aad';
+  ctx.fillText(price<1?price.toFixed(5):price.toLocaleString('en-US',{maximumFractionDigits:2}),w-right+5,yy+3);
+ }
+ const slot=(w-left-right)/candles.length,cw=Math.max(2,Math.min(11,slot*.62));
+ const maxVol=Math.max(...candles.map(c=>c.volume),1);
+ candles.forEach((c,i)=>{
+  const x=left+i*slot+slot/2,up=c.close>=c.open,col=up?'#26b887':'#e36b72';
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();
+  const yo=y(Math.max(c.open,c.close)),yc=y(Math.min(c.open,c.close));
+  ctx.fillRect(x-cw/2,yo,cw,Math.max(1,yc-yo));
+  const vh=c.volume/maxVol*(volH-5);
+  ctx.globalAlpha=.48;ctx.fillRect(x-cw/2,h-bottom-vh,cw,vh);ctx.globalAlpha=1;
+ });
+ ctx.fillStyle='#8494a8';ctx.textAlign='left';
+ const first=new Date(candles[0].time),last=new Date(candles[candles.length-1].time);
+ ctx.fillText(first.toLocaleDateString(),left,h-7);
+ ctx.textAlign='right';ctx.fillText(last.toLocaleDateString(),w-right,h-7);
 }
 function updateSelected(){
- const a=assets[current];
- $('asset').value=current;
+ const a=assets[current];$('asset').value=current;
  $('mainPrice').textContent=a.price?formatPrice(current,a.price):'Loading…';
- $('mainChange').textContent=a.change;
- $('mainChange').className='change '+(a.up?'up':'down');
- $('assetName').textContent=a.name;
- $('selectedLabel').textContent=a.label;
- $('chartLegend').textContent=a.id?'Illustrative chart · live quote above':'Sample price';
+ $('mainChange').textContent=a.change;$('mainChange').className='change '+(a.up?'up':'down');
+ $('assetName').textContent=a.name;$('selectedLabel').textContent=a.label;
+ $('chartLegend').textContent=a.id?'REAL OHLC CANDLES · BINANCE':'SAMPLE ASSET · NO LIVE CANDLES';
  draw();
 }
-function choose(key){if(!assets[key])return;current=key;updateSelected();document.querySelectorAll('.market-row').forEach(r=>r.style.background=r.dataset.asset===key?'#1a2838':'transparent');if(assets[key].id)loadHistory(key)}
+function choose(key){
+ if(!assets[key])return;current=key;updateSelected();
+ document.querySelectorAll('.market-row').forEach(r=>r.style.background=r.dataset.asset===key?'#1a2838':'transparent');
+ if(assets[key].id)loadHistory(key);
+}
 function renderMarkets(){
  const icons={gold:'Au',btc:'₿',eth:'◆',sol:'◎',xrp:'X',bnb:'◆',doge:'Ð',ada:'A',trx:'T',link:'⬡',ltc:'Ł',eur:'€'};
  $('markets').innerHTML=['gold',...coinKeys,'eur'].map(key=>{
@@ -129,7 +158,26 @@ async function loadMarket(){
   console.warn('CoinPaprika market feed:',error);
  }
 }
-async function loadHistory(key){history[key]=null;if(current===key)draw()}
+async function loadHistory(key){
+ const pair=pairs[key];if(!pair)return;
+ history[key]=null;if(current===key)draw();
+ const config={ '1D':{interval:'15m',limit:96},'1W':{interval:'1h',limit:168},'1M':{interval:'4h',limit:180},'1Y':{interval:'1d',limit:365} }[range];
+ const query='symbol='+pair+'&interval='+config.interval+'&limit='+config.limit;
+ const urls=['https://api.binance.com/api/v3/klines?'+query,'https://data-api.binance.vision/api/v3/klines?'+query];
+ let lastError=null;
+ for(const url of urls){
+  try{
+   const response=await fetch(url);if(!response.ok)throw new Error('HTTP '+response.status);
+   const rows=await response.json();
+   if(!Array.isArray(rows)||!rows.length)throw new Error('No candle data');
+   history[key]=rows.map(r=>({time:r[0],open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
+   if(current===key){draw();$('chartLegend').textContent='REAL OHLC CANDLES · BINANCE';}
+   return;
+  }catch(error){lastError=error;}
+ }
+ if(current===key){draw();$('chartLegend').textContent='CANDLE DATA UNAVAILABLE';}
+ console.warn('Binance candle feed:',lastError);
+}
 function renderActivity(){
  $('activity').innerHTML=activity.length?activity.slice(0,5).map(a=>'<div class="activity-row"><b>'+a.label+'</b><span>'+a.time+'</span></div>').join(''):'<div class="empty">No activity yet. Try a practice action.</div>';
 }
