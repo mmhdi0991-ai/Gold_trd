@@ -113,7 +113,7 @@ const pairs={btc:'BTCUSDT',eth:'ETHUSDT',sol:'SOLUSDT',xrp:'XRPUSDT',bnb:'BNBUSD
 let current='btc',range='1D',balance=10000,positions=0,activity=[],history={};
 let botEnabled=true,botCash=10000,botRealized=0,botPositions=[],botClosed=[],botEvents=[];
 const BOT_MAX_POSITIONS=3,BOT_RISK_FRACTION=0.08,BOT_FEE=0.001;
-function money(n){return (n<0?'-
+function money(n){const prefix=n<0?String.fromCharCode(45)+String.fromCharCode(36):String.fromCharCode(36);return prefix+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function formatPrice(key,value){
  if(!Number.isFinite(Number(value)))return '—';
  if(key==='eur')return Number(value).toFixed(4);
@@ -516,7 +516,7 @@ function botEquity(){return botCash+botPositions.reduce((s,p)=>s+p.qty*(assets[p
 function botUnrealized(){return botPositions.reduce((s,p)=>s+(p.qty*(assets[p.key].price||p.entry)-p.entryCost),0)}
 function renderBot(){
  const u=botUnrealized(),eq=botEquity();
- $('botEquity').textContent=money(eq);$('botUnrealized').textContent=money(u);$('botUnrealized').style.color=u>=0?'var(--green)':'var(--red)';
+ $('positionCount').textContent=positions+botPositions.length;$('botEquity').textContent=money(eq);$('botUnrealized').textContent=money(u);$('botUnrealized').style.color=u>=0?'var(--green)':'var(--red)';
  $('botRealized').textContent=money(botRealized);$('botRealized').style.color=botRealized>=0?'var(--green)':'var(--red)';
  $('botCash').textContent=money(botCash);$('botOpenCount').textContent=botPositions.length+' / '+BOT_MAX_POSITIONS;$('botClosedCount').textContent=botClosed.length;
  $('botDot').classList.toggle('on',botEnabled);$('botStatus').textContent=botEnabled?'SIMULATOR ACTIVE · scanning supported crypto':'SIMULATOR PAUSED';
